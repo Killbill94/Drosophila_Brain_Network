@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from build_networks import PROJECT_DIR, THRESHOLDS
+QUESTION_DIR = Path(__file__).resolve().parent
 
 
 def read_adjacency(edge_file: Path) -> sparse.csr_matrix:
@@ -67,12 +67,12 @@ def network_statistics(edge_file: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edge-dir", type=Path, default=PROJECT_DIR / "outputs")
-    parser.add_argument("--output", type=Path, default=PROJECT_DIR / "results" / "part_e.csv")
+    parser.add_argument("--edge-dir", type=Path, default=QUESTION_DIR.parent / "question_d" / "edge_lists")
+    parser.add_argument("--output", type=Path, default=QUESTION_DIR / "network_statistics_by_threshold.csv")
     args = parser.parse_args()
     results = [
         {"threshold": t, **network_statistics(args.edge_dir / f"edges_th{t}.txt")}
-        for t in THRESHOLDS
+        for t in (5, 10, 20)
     ]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:

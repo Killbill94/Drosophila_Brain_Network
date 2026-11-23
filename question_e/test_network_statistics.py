@@ -2,7 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from network_statistics import network_statistics
+if __package__:
+    from .calculate_network_statistics import network_statistics
+else:
+    from calculate_network_statistics import network_statistics
 
 
 class NetworkStatisticsTests(unittest.TestCase):

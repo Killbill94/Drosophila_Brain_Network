@@ -1,5 +1,6 @@
 .venv/
 __pycache__/
 *.py[cod]
-data/raw/
-outputs/
+/data/raw/
+# The original part (d) checkout wrote its generated files here.
+/outputs/

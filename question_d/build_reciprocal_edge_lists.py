@@ -10,7 +10,9 @@ import numpy as np
 import pandas as pd
 
 
-PROJECT_DIR = Path(__file__).resolve().parent
+QUESTION_DIR = Path(__file__).resolve().parent
+RAW_DATA_DIR = QUESTION_DIR.parent / "data" / "raw"
+EDGE_LIST_DIR = QUESTION_DIR / "edge_lists"
 CONNECTIONS = "connections_princeton.csv.gz"
 COORDINATES = "coordinates.csv.gz"
 THRESHOLDS = (5, 10, 20)
@@ -125,7 +127,7 @@ def build(data_dir: Path, output_dir: Path) -> dict:
             "networks": networks,
         }
         summary_path = staging / "build_summary.json"
-        summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
         for item in networks.values():
             (staging / item["file"]).replace(output_dir / item["file"])
         summary_path.replace(output_dir / summary_path.name)
@@ -134,8 +136,8 @@ def build(data_dir: Path, output_dir: Path) -> dict:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=PROJECT_DIR / "data" / "raw")
-    parser.add_argument("--output-dir", type=Path, default=PROJECT_DIR / "outputs")
+    parser.add_argument("--data-dir", type=Path, default=RAW_DATA_DIR)
+    parser.add_argument("--output-dir", type=Path, default=EDGE_LIST_DIR)
     args = parser.parse_args()
     summary = build(args.data_dir, args.output_dir)
     for threshold, network in summary["networks"].items():

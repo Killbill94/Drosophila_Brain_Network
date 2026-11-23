@@ -10,4 +10,4 @@
 
 **Calculation.** Each network contains the distinct neuron IDs in its part (d) edge list, across all connected components. Each retained pair contributes one unweighted edge. With $N$ nodes and $L$ edges, the average degree is $2L/N$, including degree-1 nodes. For node $v$ with degree $k_v$ and $T_v$ incident triangles, its local clustering coefficient is $C_v=2T_v/[k_v(k_v-1)]$. The reported clustering value is the arithmetic mean of $C_v$ over all nodes with $k_v\geq 2$. A node of degree two or more with no triangle contributes zero. This excludes 26,383 degree-1 nodes at thresholds 5 and 10 and 31,141 at threshold 20.
 
-The full-precision results are in [part_e.csv](../results/part_e.csv). The program computes all three rows directly from the edge lists.
+The program computes all three rows directly from the edge lists in question (d). The full-precision results are in [network_statistics_by_threshold.csv](network_statistics_by_threshold.csv).
