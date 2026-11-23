@@ -4,12 +4,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from build_networks import aggregate_directions, export_edge_lists, reciprocal_pairs
+if __package__:
+    from . import build_reciprocal_edge_lists as builder
+else:
+    import build_reciprocal_edge_lists as builder
 
 
 def build_pairs(records):
     rows = pd.DataFrame(records, columns=["pre_root_id", "post_root_id", "neuropil", "syn_count"])
-    return reciprocal_pairs(aggregate_directions(rows))
+    return builder.reciprocal_pairs(builder.aggregate_directions(rows))
 
 
 class NetworkConstructionTests(unittest.TestCase):
@@ -28,7 +31,7 @@ class NetworkConstructionTests(unittest.TestCase):
         self.assertEqual(list(pairs.itertuples(index=False, name=None)), [(a, b, 8)])
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
-            export_edge_lists(pairs, out)
+            builder.export_edge_lists(pairs, out)
             self.assertEqual((out / "edges_th5.txt").read_bytes(), f"{a} {b}\n".encode("ascii"))
             for threshold in (10, 20):
                 self.assertEqual((out / f"edges_th{threshold}.txt").read_bytes(), b"")
@@ -41,7 +44,7 @@ class NetworkConstructionTests(unittest.TestCase):
             records.extend([(neighbor, 1, "R", backward), (1, neighbor, "S", forward)])
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp)
-            export_edge_lists(build_pairs(records), out)
+            builder.export_edge_lists(build_pairs(records), out)
             expected = {5: [3, 4, 5, 6, 7], 10: [5, 6, 7], 20: [7]}
             for threshold, neighbors in expected.items():
                 lines = (out / f"edges_th{threshold}.txt").read_text(encoding="ascii").splitlines()

@@ -8,11 +8,14 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from build_networks import CONNECTIONS, PROJECT_DIR, THRESHOLDS, check_original, sha256
+if __package__:
+    from . import build_reciprocal_edge_lists as builder
+else:
+    import build_reciprocal_edge_lists as builder
 
 
 def verify(data_dir: Path, output_dir: Path) -> None:
-    input_path = check_original(data_dir, CONNECTIONS)
+    input_path = builder.check_original(data_dir, builder.CONNECTIONS)
     fields = ["pre_root_id", "post_root_id", "syn_count"]
     data = pd.read_csv(input_path, usecols=fields, dtype="int64")
     ids = np.union1d(data["pre_root_id"], data["post_root_id"])
@@ -30,21 +33,21 @@ def verify(data_dir: Path, output_dir: Path) -> None:
     high = mutual.col[order]
     strength = np.asarray(weights[low, high]).ravel() + np.asarray(weights[high, low]).ravel()
 
-    for threshold in THRESHOLDS:
+    for threshold in builder.THRESHOLDS:
         keep = strength >= threshold
         expected = hashlib.sha256()
         for left, right in zip(ids[low[keep]], ids[high[keep]], strict=True):
             expected.update(f"{left} {right}\n".encode("ascii"))
         path = output_dir / f"edges_th{threshold}.txt"
-        if sha256(path) != expected.hexdigest():
+        if builder.sha256(path) != expected.hexdigest():
             raise ValueError(f"{path} differs from the independently computed edge list.")
         print(f"Verified {path.name}: {np.count_nonzero(keep):,} edges, exact file match.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=PROJECT_DIR / "data" / "raw")
-    parser.add_argument("--output-dir", type=Path, default=PROJECT_DIR / "outputs")
+    parser.add_argument("--data-dir", type=Path, default=builder.RAW_DATA_DIR)
+    parser.add_argument("--output-dir", type=Path, default=builder.EDGE_LIST_DIR)
     args = parser.parse_args()
     verify(args.data_dir, args.output_dir)
 

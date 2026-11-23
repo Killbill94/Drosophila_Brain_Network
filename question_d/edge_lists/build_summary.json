@@ -1,0 +1,39 @@
+{
+  "inputs": {
+    "connections_princeton.csv.gz": {
+      "data_rows": 5342446,
+      "distinct_directed_pairs": 3732460,
+      "self_directed_pairs": 0,
+      "minimum_synapses_per_directed_pair": 5,
+      "sha256": "445f996bf6c4b1803b9ba186189138a3061ff8623aa94c0abcf38af30a5bd48b"
+    },
+    "coordinates.csv.gz": {
+      "data_rows": 238909,
+      "distinct_neuron_ids": 139255,
+      "neurons_with_multiple_mark_rows": 50495,
+      "position_units": "nm",
+      "sha256": "14337121f451f98c2576cee72c24409ada5aaf7948b7c7ca8de9040296840e05"
+    }
+  },
+  "reciprocal_pairs_before_thresholding": 310090,
+  "networks": {
+    "5": {
+      "file": "edges_th5.txt",
+      "undirected_edges": 310090,
+      "distinct_endpoints": 102757,
+      "sha256": "a690a8cc34cb050a1a70313c2b5663d44422855b69f8796456daf39ad5cdbd83"
+    },
+    "10": {
+      "file": "edges_th10.txt",
+      "undirected_edges": 310090,
+      "distinct_endpoints": 102757,
+      "sha256": "a690a8cc34cb050a1a70313c2b5663d44422855b69f8796456daf39ad5cdbd83"
+    },
+    "20": {
+      "file": "edges_th20.txt",
+      "undirected_edges": 198167,
+      "distinct_endpoints": 81409,
+      "sha256": "48e5b18c37a4cf3ecb4c526907a5bf5c882e9982e7a46316bd1ea4fac80ad715"
+    }
+  }
+}
