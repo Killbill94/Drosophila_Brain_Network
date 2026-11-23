@@ -1,8 +1,8 @@
 # CSE524 Drosophila Brain Network
 
-## Part (d) checkpoint
+## Parts (d) and (e)
 
-This working project contains both original FlyWire downloads, the Python code for part (d), and all three verified edge lists. The official brief is `Network_Science - Assignment_2_2026.pdf`. Pages 18–19 of `524 network science notes.pdf` give the professor’s classroom explanations. The PDF report and the analyses for parts (e)–(i) are still to be completed.
+The three part (d) edge lists have been verified against the original FlyWire connections. Part (e) compares node count, mean degree and average local clustering for those edge lists. The official brief is `Network_Science - Assignment_2_2026.pdf`. Pages 18–19 of `524 network science notes.pdf` give the professor’s classroom explanations.
 
 | Minimum combined synapses | Edge-list file | Undirected edges | Distinct neurons appearing in the file |
 |---:|---|---:|---:|
@@ -35,6 +35,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe verify_networks.py
 ```
 
+5. Reproduce the statistics for all three thresholds. The program writes the full-precision results to `results/part_e.csv`. The method, table and comparison for the report are in [Part (e)](report/part_e.md).
+
+```powershell
+.\.venv\Scripts\python.exe network_statistics.py
+```
+
 ## How part (d) is computed
 
 1. Check both original compressed files against their recorded SHA-256 checksums. Read neuron IDs as 64-bit integers so adjacent 18-digit IDs remain distinct.
@@ -54,11 +60,10 @@ The coordinate archive contains **238,909 mark rows** for **139,255 distinct neu
 
 | Part | Next calculation |
 |---|---|
-| (e) | Compare node counts, mean degree and mean local clustering. Exclude degree-1 nodes from the clustering average and retain degree-2-or-higher nodes whose clustering is zero. |
 | (f) | Compute and overlay the three degree distributions on log–log axes. Assess power-law behaviour and estimate the exponent where supported. |
 | (g) | Check connected components before computing mean shortest-path distance and diameter. State the node set for each distance result and justify the small-world classification. |
 | (h) | Plot mean neighbor degree by node degree on log–log axes and interpret degree correlations. |
 | (i) | Document the position rule for multiply marked neurons. For each distance bin, divide connected pairs by all eligible pairs in that bin. Plot the three curves together and compare with Figure 1(g–i) of *Geometric Scaling Law in Real Neuronal Networks*. |
 | Submission | Put the three edge lists, all analysis code, and the justified PDF report with all plots and both team members’ names into one submission ZIP. |
 
-The source code, tests, dependency list, and README are in a local Git repository. The original archives and generated outputs are included in this working ZIP and excluded from Git tracking.
+Git tracks the source code, tests, report text and results table. The part (d) ZIP supplies the original archives in `data/raw` and the generated edge lists in `outputs`. These directories are excluded from Git tracking.
