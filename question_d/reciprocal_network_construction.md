@@ -13,3 +13,5 @@
 **Checks.** The assignment example gives directional totals of 7 and 1, for a combined weight of 8. The test retains that pair at threshold 5 only. Other tests exercise one-way connections, exact cutoff values, repeated neuropil rows and adjacent 18-digit neuron IDs. An independent sparse-matrix calculation from the original connection rows reproduced all three output files byte for byte.
 
 The builder records input checksums, directed-pair counts, edge counts and output checksums in [build_summary.json](edge_lists/build_summary.json).
+
+[View the edge-list summary as a PNG table](edge_lists/build_summary.png).
