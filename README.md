@@ -13,8 +13,6 @@
 
 Each graded question has its own folder for its code, tests, figures, results and written answer. Name files for the calculation or finding they contain. Commit each completed answer separately. Later questions read the edge lists produced by question (d) from `question_d/edge_lists/`.
 
-Save a readable PNG beside each result table, using the same filename stem as its data file.
-
 ## Shared inputs
 
 Keep the original `connections_princeton.csv.gz` and `coordinates.csv.gz` in `data/raw/`. The complete working ZIP includes both. Git tracks the question folders, including the three edge lists and the full-precision statistics table. A fresh Git checkout needs the two original archives in `data/raw/` to rebuild question (d).
@@ -40,8 +38,6 @@ Rebuild the three edge lists from the original downloads, independently verify t
 ```
 
 Question (d) writes to `question_d/edge_lists/`. Question (e) reads those files and writes [network_statistics_by_threshold.csv](question_e/network_statistics_by_threshold.csv). Each script also accepts `--help` for custom input and output locations.
-
-To refresh the question (d) and (e) PNG tables from the saved JSON and CSV, run `.\.venv\Scripts\python.exe render_result_tables.py`.
 
 ## Final submission
 
