@@ -13,7 +13,7 @@
 
 Each graded question has its own folder for its code, tests, figures, results and written answer. Name files for the calculation or finding they contain. Commit each completed answer separately. Later questions read the edge lists produced by question (d) from `question_d/edge_lists/`.
 
-Save a readable PNG beside each result table, using the same filename stem as its data file.
+Report only the results requested for each question in its written answer, tables and figures. Save a readable PNG beside each result table, using the same filename stem as its data file.
 
 ## Shared inputs
 

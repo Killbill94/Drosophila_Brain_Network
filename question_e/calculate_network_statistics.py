@@ -78,7 +78,12 @@ def main():
     with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:
         staged = Path(temp) / args.output.name
         with staged.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=results[0].keys(), lineterminator="\n")
+            writer = csv.DictWriter(
+                stream,
+                fieldnames=("threshold", "nodes", "mean_degree", "mean_local_clustering"),
+                extrasaction="ignore",
+                lineterminator="\n",
+            )
             writer.writeheader()
             writer.writerows(results)
         staged.replace(args.output)

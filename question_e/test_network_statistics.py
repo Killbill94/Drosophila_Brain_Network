@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,6 +38,22 @@ class NetworkStatisticsTests(unittest.TestCase):
         self.assertEqual(empty["nodes"], 0)
         self.assertIsNone(empty["mean_degree"])
         self.assertIsNone(empty["mean_local_clustering"])
+
+    def test_csv_reports_only_the_three_requested_measures(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            for threshold in (5, 10, 20):
+                (directory / f"edges_th{threshold}.txt").write_text("1 2\n", encoding="ascii")
+            output = directory / "statistics.csv"
+            script = Path(__file__).with_name("calculate_network_statistics.py")
+            subprocess.run(
+                [sys.executable, str(script), "--edge-dir", str(directory), "--output", str(output)],
+                check=True, capture_output=True,
+            )
+            self.assertEqual(output.read_text(encoding="utf-8").splitlines(), [
+                "threshold,nodes,mean_degree,mean_local_clustering",
+                "5,2,1.0,", "10,2,1.0,", "20,2,1.0,",
+            ])
 
     def test_self_loops_and_repeated_undirected_edges_are_rejected(self):
         for invalid in ([(1, 1)], [(2, 3), (3, 2)]):

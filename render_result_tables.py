@@ -79,13 +79,9 @@ def render_network_statistics(source: Path) -> Path:
         records = sorted(csv.DictReader(stream), key=lambda record: int(record["threshold"]))
     thresholds = [record["threshold"] for record in records]
     measures = [
-        ("nodes", "Neurons", ",.0f"),
-        ("undirected_edges", "Undirected edges", ",.0f"),
+        ("nodes", "Neurons/ Total Number of Nodes", ",.0f"),
         ("mean_degree", "Mean degree", ".4f"),
-        ("mean_local_clustering", "Mean local clustering", ".5f"),
-        ("degree_one_nodes", "Neurons of degree 1", ",.0f"),
-        ("clustering_nodes", "Neurons in clustering average", ",.0f"),
-        ("triangles", "Triangles", ",.0f"),
+        ("mean_local_clustering", "Average Clustering Coefficient\n(Mean Local Clustering)", ".5f"),
     ]
     rows = []
     for key, label, format_spec in measures:
