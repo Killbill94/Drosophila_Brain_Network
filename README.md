@@ -8,7 +8,7 @@
 | `question_e/` | Complete | [Node count, mean degree and average local clustering](question_e/node_count_degree_and_clustering.md) |
 | `question_f/` | Complete | [Degree distributions and power-law fits](question_f/degree_distributions_brief.md) |
 | `question_g/` | Complete | [Average distance, diameter and small-world behaviour](question_g/path_lengths_and_diameter_brief.md) |
-| `question_h/` | Planned | [Degree correlations](question_h/degree_correlations_brief.md) |
+| `question_h/` | Complete | [Degree correlations and assortativity](question_h/degree_correlations_brief.md) |
 | `question_i/` | Planned | [Connection probability by physical distance](question_i/connection_probability_by_distance_brief.md) |
 
 Each graded question has its own folder for its code, tests, figures, results and written answer. Name files for the calculation or finding they contain. Commit each completed answer separately. Later questions read the edge lists produced by question (d) from `question_d/edge_lists/`.
