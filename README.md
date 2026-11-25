@@ -2,14 +2,14 @@
 
 ## Find an answer
 
-| Folder | Status | Answer or assignment brief |
+| Folder | Status | Answer |
 |---|---|---|
 | `question_d/` | Complete | [Reciprocal network construction and the three edge lists](question_d/reciprocal_network_construction.md) |
 | `question_e/` | Complete | [Node count, mean degree and average local clustering](question_e/node_count_degree_and_clustering.md) |
 | `question_f/` | Complete | [Degree distributions and power-law fits](question_f/degree_distributions_brief.md) |
 | `question_g/` | Complete | [Average distance, diameter and small-world behaviour](question_g/path_lengths_and_diameter_brief.md) |
 | `question_h/` | Complete | [Degree correlations and assortativity](question_h/degree_correlations_brief.md) |
-| `question_i/` | Planned | [Connection probability by physical distance](question_i/connection_probability_by_distance_brief.md) |
+| `question_i/` | Complete | [Connection probability by physical distance](question_i/connection_probability_by_distance_brief.md) |
 
 Each graded question has its own folder for its code, tests, figures, results and written answer. Name files for the calculation or finding they contain. Commit each completed answer separately. Later questions read the edge lists produced by question (d) from `question_d/edge_lists/`.
 
@@ -42,6 +42,17 @@ Rebuild the three edge lists from the original downloads, independently verify t
 Question (d) writes to `question_d/edge_lists/`. Question (e) reads those files and writes [network_statistics_by_threshold.csv](question_e/network_statistics_by_threshold.csv). Each script also accepts `--help` for custom input and output locations.
 
 To refresh the question (d) and (e) PNG tables from the saved JSON and CSV, run `.\.venv\Scripts\python.exe render_result_tables.py`.
+
+From the same project root, reproduce questions (f) through (i). Each command writes the full-precision results and requested figures or tables into its question folder.
+
+```powershell
+.\.venv\Scripts\python.exe -m question_f.degree_distribution
+.\.venv\Scripts\python.exe -m question_g.path_lengths
+.\.venv\Scripts\python.exe -m question_h.neighbor_degrees
+.\.venv\Scripts\python.exe -m question_i.spatial_connectivity
+```
+
+Questions (f), (g) and (h) use the part (d) edge lists. Question (i) also uses `data/raw/coordinates.csv.gz`. The calculations can reuse a result when two input edge lists have the same SHA-256 digest. All three thresholds appear in the output. The plotted crosses and open circles coincide for thresholds 5 and 10 in the supplied dataset.
 
 ## Final submission
 
