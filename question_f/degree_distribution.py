@@ -1,4 +1,4 @@
-"""Calculate the empirical degree PMF and assess a discrete power-law tail."""
+"""Plot the three degree distributions and check for a power law."""
 
 import argparse
 import sys
@@ -91,28 +91,26 @@ def main():
     if args.replicates < 1 or args.min_tail < 2:
         parser.error("Use positive replicates and a minimum tail size of at least two.")
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    pmfs, rows, fits = [], [], []
-    fig, ax = log_plot("Degree distributions of the reciprocal networks", "Neuron degree, k",
-                       "Fraction of neurons, P(k)")
+    pmfs, rows = [], []
+    fig, ax = log_plot("Degree distributions of neurons", "Degree, k",
+                       "Degree distribution, P(k)")
     for path, thresholds in edge_groups(args.edge_dir):
         degrees = np.diff(read_adjacency(path).indptr)
         k, counts = np.unique(degrees, return_counts=True)
         fit = fit_tail(degrees, args.min_tail)
-        print(f"Thresholds {thresholds}: {fit}. Running {args.replicates} bootstrap fits.", flush=True)
+        print(f"Checking the degree distribution for thresholds {thresholds}.", flush=True)
         p = bootstrap_p(degrees, fit, args.min_tail, args.replicates, args.seed)
+        # Network Science, chapter 4, section 4.13, uses p > 1% for a plausible fit.
+        plausible = p > 0.01
+        status = "Plausible" if plausible else "No"
+        # A short simulation can hit its minimum p-value without resolving 1%.
+        if plausible and p == 1 / (args.replicates + 1):
+            status = "Inconclusive"
         for t in thresholds:
             pmfs.append(pd.DataFrame(dict(threshold=t, degree=k, neurons=counts,
                                           probability=counts / len(degrees))))
-            rows.append(dict(threshold=t, xmin=fit.xmin, tail_neurons=fit.size, gamma=fit.gamma,
-                             ks=fit.ks, bootstrap_p=p))
+            rows.append(dict(threshold=t, xmin=fit.xmin, gamma=fit.gamma, power_law=status))
             plot_threshold(ax, k, counts / len(degrees), t)
-        tail_k = np.geomspace(fit.xmin, k[-1], 150)
-        tail_p = (fit.size / len(degrees)) * tail_k ** (-fit.gamma) / zeta(fit.gamma, fit.xmin)
-        visible = tail_p >= 0.5 / len(degrees)
-        fits.append((tail_k[visible], tail_p[visible]))
-    for i, (x, y) in enumerate(fits):
-        ax.plot(x, y, "--", linewidth=1.35, color="#31343a",
-                label="Fitted tails" if i == 0 else "_nolegend_")
     ax.legend(frameon=False)
     fig.savefig(args.output_dir / "degree_distribution.png")
     pd.concat(pmfs).sort_values(["threshold", "degree"]).to_csv(
@@ -120,12 +118,13 @@ def main():
     result = pd.DataFrame(rows).sort_values("threshold")
     target = args.output_dir / "power_law_tail_fits.csv"
     result.to_csv(target, index=False, lineterminator="\n")
-    rows = [[label, *[format(x, fmt) for x in result[key]]] for key, label, fmt in [
-        ("xmin", "First degree in fitted tail", ".0f"), ("tail_neurons", "Neurons in fitted tail", ",.0f"),
-        ("gamma", "Power-law exponent γ", ".3f"), ("ks", "KS distance", ".4f"),
-        ("bootstrap_p", "Bootstrap p-value", ".3f")]]
+    rows = [
+        ["First degree in fitted tail", *map(str, result.xmin)],
+        ["Fitted power-law exponent γ", *[f"{exponent:.3f}" for exponent in result.gamma]],
+        ["Power law observed?", *result.power_law],
+    ]
     save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)), rows,
-               f"Discrete maximum likelihood. Goodness of fit uses {args.replicates} bootstrap samples.")
+               "γ is the exponent of the fitted model. The last row shows whether the data support that fit.")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,16 @@
+import csv
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from scipy.special import zeta
 
+from . import degree_distribution
 from .degree_distribution import Tail, bootstrap_p, draw_tail, fit_tail
 
 
@@ -27,3 +35,28 @@ class DegreeTailTests(unittest.TestCase):
         sample = np.random.default_rng(29).zipf(2.6, 700)
         fit = fit_tail(sample, 50)
         self.assertEqual(bootstrap_p(sample, fit, 50, 3, 524), bootstrap_p(sample, fit, 50, 3, 524))
+
+    def test_summary_reports_fitted_parameters_and_fit_decision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            for threshold in (5, 10, 20):
+                edges = "1 2\n1 3\n" if threshold == 20 else "1 2\n1 3\n1 4\n2 3\n"
+                (directory / f"edges_th{threshold}.txt").write_text(edges, encoding="ascii")
+            argv = ["degree_distribution.py", "--edge-dir", temp, "--output-dir", temp,
+                    "--min-tail", "2"]
+            with (patch.object(sys, "argv", argv),
+                  patch.object(degree_distribution, "bootstrap_p", side_effect=[0.004, 0.64]),
+                  redirect_stdout(StringIO())):
+                degree_distribution.main()
+            with (directory / "power_law_tail_fits.csv").open(newline="") as stream:
+                reader = csv.DictReader(stream)
+                self.assertEqual(reader.fieldnames, ["threshold", "xmin", "gamma", "power_law"])
+                low, identical, high = reader
+            self.assertEqual((low["threshold"], identical["threshold"], high["threshold"]), ("5", "10", "20"))
+            self.assertEqual(identical, {**low, "threshold": "10"})
+            for row, degrees, decision in [(low, [3, 2, 2, 1], "No"), (high, [2, 1, 1], "Plausible")]:
+                with self.subTest(threshold=row["threshold"]):
+                    fit = fit_tail(np.array(degrees), min_tail=2)
+                    self.assertEqual(int(row["xmin"]), fit.xmin)
+                    self.assertAlmostEqual(float(row["gamma"]), fit.gamma)
+                    self.assertEqual(row["power_law"], decision)

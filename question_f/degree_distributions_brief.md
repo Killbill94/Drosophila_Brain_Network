@@ -1,17 +1,13 @@
-# Question (f) · Degree distributions and power laws
+# Question (f) · Degree distribution and power laws
 
-Most neurons have few neighbors, and a few have thousands. All three degree distributions have a region that looks approximately straight on log–log axes. A goodness-of-fit test rejects a single discrete power law for the fitted tail of each network.
+The degree of a neuron, $k$, is the number of its neighbors. For each network from part (d), the degree distribution $P(k)$ is the number of neurons of degree $k$ divided by the total number of neurons in that network. The plot shows all three distributions on the same log–log scale.
 
-![Degree probabilities at all three thresholds. Open circles and crosses coincide for thresholds 5 and 10.](degree_distribution.png)
+![Degree distribution on a log–log scale. Circles and crosses overlap for thresholds 5 and 10. Triangles show threshold 20.](degree_distribution.png)
 
-| Minimum synapses | Degree-one neurons | Maximum degree | Fitted range starts at | Tail neurons | Fitted γ | Bootstrap p |
-|---:|---:|---:|---:|---:|---:|---:|
-| 5 | 25.68% | 4,448 | 16 | 5,862 | 2.441 | 0.004 |
-| 10 | 25.68% | 4,448 | 16 | 5,862 | 2.441 | 0.004 |
-| 20 | 38.25% | 3,479 | 7 | 13,228 | 2.480 | 0.004 |
+**Do we observe a power law?** Part of each degree distribution looks approximately straight on the log–log plot. Each fit uses all neurons with degree at or above the first degree shown in the table. None of the three networks supports a single power law over its fitted range.
 
-**Calculation.** For each observed integer degree $k$, divide the number of neurons with that degree by the number of endpoints in that threshold's edge list. These probabilities sum to one. The open circles (5) and crosses (10) coincide because their edge lists are identical. At threshold 20, a larger share of surviving neurons has only one neighbor and the largest hub has 969 fewer neighbors.
+![Power-law fits for synapse thresholds 5, 10, and 20. The fits begin at degrees 16, 16, and 7, and give fitted exponents of 2.441, 2.441, and 2.480. The answer to “Power law observed?” is No for all three.](power_law_tail_fits.png)
 
-**Power-law check.** Fit $P(k\mid k\geq k_{\min})=k^{-\gamma}/\zeta(\gamma,k_{\min})$ by discrete maximum likelihood. Among observed cutoffs leaving at least 100 neurons and two distinct degrees, select the cutoff minimizing the Kolmogorov–Smirnov distance. The distances are 0.02097 at thresholds 5 and 10 and 0.02280 at threshold 20. Generate 249 semiparametric bootstrap samples with seed 524, resampling the empirical body and drawing a discrete power-law tail. Refit the cutoff and exponent in each sample. None gives a KS distance as large as observed, so the plus-one p-value is $1/250=0.004$ for each fit. The exponents describe the slopes of the fitted models. The data do not support classifying these degree tails as pure power laws. [Fitting method, Clauset, Shalizi and Newman (2009)](https://doi.org/10.1137/070710111)
+**Comparison.** Thresholds 5 and 10 have identical edge lists, so their degree distributions overlap exactly and their fitted exponents are equal. Threshold 20 gives a slightly higher fitted exponent over a range that starts at a lower degree. The fraction of neurons with just one neighbor increases from 25.68% to 38.25%, and the maximum degree decreases from 4,448 to 3,479.
 
-[Degree probabilities](degree_distribution.csv) · [Tail-fit statistics](power_law_tail_fits.csv) · [PNG results table](power_law_tail_fits.png) · [Analysis code](degree_distribution.py)
+[Degree distribution values](degree_distribution.csv) · [Power-law results](power_law_tail_fits.csv)
