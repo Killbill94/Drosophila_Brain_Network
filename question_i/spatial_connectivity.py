@@ -98,24 +98,36 @@ def main():
                 for path, thresholds in edge_groups(args.edge_dir)]
     upper = distance_bins(max(maximum_distance(points) for _, points, _ in networks),
                           args.bins_per_decade)
-    frames = {}
+    frames = []
+    labels = {}
     for thresholds, points, edges in networks:
         print(f"Measuring {thresholds}: {len(points):,} positioned neurons, {len(edges):,} edges",
               flush=True)
         values = probability_by_distance(points, edges, upper)
-        frames.update((t, values) for t in thresholds)
+        for threshold in thresholds:
+            frames.append(values.assign(threshold=threshold))
+            label = f"≥{threshold} synapses"
+            if threshold != thresholds[0]:
+                label += f" (overlaps ≥{thresholds[0]})"
+            labels[threshold] = label
     args.output_dir.mkdir(parents=True, exist_ok=True)
     target = args.output_dir / "connection_probability_by_distance.csv"
-    pd.concat([frames[t].assign(threshold=t) for t in sorted(frames)]).to_csv(
-        target, index=False, lineterminator="\n")
-    fig, ax = log_plot("Nearby neurons connect more often", "Physical distance between neurons (µm)",
-                       "Connection probability")
-    for t, values in sorted(frames.items()):
-        # Zero and empty bins stay in the CSV. A gap in the line marks any such bin.
-        plot_threshold(ax, values.center_um, values.probability.where(values.probability > 0),
-                       t, connect=True)
+    results = pd.concat(frames, ignore_index=True).sort_values(["threshold", "lower_um"])
+    results["percent_connected"] = 100 * results["probability"]
+    results.to_csv(target, index=False, lineterminator="\n")
+
+    fig, ax = log_plot("Connection probability by physical distance",
+                       "Physical distance between neurons (µm)", "Connection probability")
+    for threshold, values in results.groupby("threshold", sort=True):
+        percent = values["percent_connected"]
+        # Leave a gap for zero or empty bins on the log axis. The CSV retains both.
+        plot_threshold(ax, values.center_um, percent.where(percent > 0), threshold, connect=True)
+    ax.yaxis.set_major_formatter(lambda value, _: np.format_float_positional(
+        value, precision=1, fractional=False, trim="-") + "%")
     ax.set_xlim(right=upper[-1] * 1.03)
-    ax.legend(frameon=False)
+    ax.legend(labels=[labels[t] for t in sorted(labels)], frameon=False)
+    fig.supxlabel("Each point represents a distance bin with at least one connected pair.",
+                  x=0.015, ha="left", fontsize=9, color="#283d46")
     fig.savefig(target.with_suffix(".png"))
 
 

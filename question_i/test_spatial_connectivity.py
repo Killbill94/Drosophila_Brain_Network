@@ -1,11 +1,14 @@
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 from scipy.spatial.distance import pdist
 
+from . import spatial_connectivity
 from .spatial_connectivity import distance_bins, maximum_distance, network_positions, neuron_positions, probability_by_distance
 
 
@@ -33,3 +36,33 @@ class SpatialConnectivityTests(unittest.TestCase):
         np.testing.assert_array_equal(frame.possible_pairs, np.bincount(np.searchsorted(upper, pdist(p))))
         np.testing.assert_array_equal(frame.connected_pairs, [2, 0, 0, 1])
         self.assertEqual(frame.possible_pairs.sum(), 10)
+
+    def test_plot_matches_csv_percentages_and_skips_zero_bins(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            coords = directory / "coordinates.csv"
+            pd.DataFrame({"root_id": [1, 2, 3, 4],
+                          "position": ["[0 0 0]", "[500 0 0]", "[1000 0 0]", "[4000 0 0]"]
+                          }).to_csv(coords, index=False)
+            for threshold in (5, 10, 20):
+                edges = "1 2\n3 4\n"
+                if threshold < 20:
+                    edges += "1 4\n2 3\n"
+                (directory / f"edges_th{threshold}.txt").write_text(edges, encoding="ascii")
+            argv = ["spatial_connectivity.py", "--coordinates", str(coords),
+                    "--edge-dir", folder, "--output-dir", folder]
+            with patch.object(sys, "argv", argv), patch.object(
+                    spatial_connectivity, "plot_threshold", wraps=spatial_connectivity.plot_threshold) as plotted:
+                spatial_connectivity.main()
+            result = pd.read_csv(directory / "connection_probability_by_distance.csv")
+
+        np.testing.assert_allclose(result.percent_connected, 100 * result.probability, equal_nan=True)
+        first_bin = result[result.lower_um == 0]
+        np.testing.assert_array_equal(first_bin.threshold, [5, 10, 20])
+        np.testing.assert_allclose(first_bin.percent_connected, [200 / 3, 200 / 3, 100 / 3])
+        self.assertTrue((result.percent_connected == 0).any())
+        self.assertEqual(plotted.call_count, 3)
+        for call in plotted.call_args_list:
+            _, _, displayed, threshold = call.args
+            percentages = result.loc[result.threshold == threshold, "percent_connected"]
+            np.testing.assert_allclose(displayed, percentages.where(percentages > 0), equal_nan=True)
