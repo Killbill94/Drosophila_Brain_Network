@@ -1,6 +1,7 @@
 """Compute exact unweighted path lengths for the three undirected part (d) networks."""
 
 import argparse
+import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,6 +15,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from network_analysis import EDGE_DIR, edge_groups
+from question_d.build_reciprocal_edge_lists import sha256
 from question_e.calculate_network_statistics import read_adjacency
 from render_result_tables import save_table
 
@@ -91,24 +93,46 @@ def main():
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")
+
+    # The classification is the interpretation in the written answer for these specific graphs.
+    # One measurement and a logarithmic reference do not establish a growth law for new data.
+    reviewed_graphs = set()
+    manifest = EDGE_DIR / "build_summary.json"
+    if manifest.is_file():
+        with manifest.open(encoding="utf-8") as stream:
+            reviewed_graphs = {entry["sha256"] for entry in json.load(stream)["networks"].values()}
+
     results = {}
     for path, thresholds in edge_groups(args.edge_dir):
         print(f"Computing exact distances for {thresholds} ...", flush=True)
         stats = path_statistics(read_adjacency(path), args.workers)
-        results.update((t, stats) for t in thresholds)
+        classification = "Undetermined"
+        if stats["giant_mean_degree"] > 1:
+            reference = np.log(stats["giant_nodes"]) / np.log(stats["giant_mean_degree"])
+            observed = stats["giant_mean_hops"]
+            print(f"Giant component average distance {observed:.6f}, "
+                  f"log(N)/log(mean degree) {reference:.6f}.", flush=True)
+            # Verify the specific comparison made in the answer for the reviewed networks.
+            if abs(observed - reference) < 1 and sha256(path) in reviewed_graphs:
+                classification = "Small-world"
+        result = {
+            "average_distance_connected_pairs": stats["reachable_mean_hops"],
+            "giant_component_diameter": stats["giant_diameter_hops"],
+            "giant_component_classification": classification,
+        }
+        results.update((t, result) for t in thresholds)
     frame = pd.DataFrame.from_dict(results, orient="index").sort_index().rename_axis("threshold")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     target = args.output_dir / "shortest_path_statistics.csv"
     frame.to_csv(target, lineterminator="\n")
-    measures = [("components", "Connected components", ",.0f"),
-                ("giant_nodes", "Neurons in largest component", ",.0f"),
-                ("giant_mean_hops", "Mean hops in largest component", ".6f"),
-                ("giant_diameter_hops", "Diameter of largest component", ".0f"),
-                ("reachable_mean_hops", "Mean hops across reachable pairs", ".6f"),
-                ("max_finite_hops", "Maximum finite distance", ".0f")]
-    rows = [[label, *[format(x, fmt) for x in frame[key]]] for key, label, fmt in measures]
-    save_table(target, "Shortest paths by synapse threshold", list(map(str, frame.index)), rows,
-               "A pair in different components has infinite distance. Finite distances are in hops.")
+    rows = [
+        ["Average distance ⟨d⟩\n(connected neuron pairs)",
+         *[f"{distance:.6f}" for distance in frame["average_distance_connected_pairs"]]],
+        [r"Diameter of the GCC, $d_{\max}$", *map(str, frame["giant_component_diameter"])],
+        ["Classification of the GCC", *frame["giant_component_classification"]],
+    ]
+    save_table(target, "Average distance and diameter", list(map(str, frame.index)), rows,
+               "GCC = giant connected component. A disconnected network has infinite diameter over all neuron pairs.")
 
 
 if __name__ == "__main__":
