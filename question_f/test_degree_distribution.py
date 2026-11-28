@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from matplotlib.figure import Figure
 from scipy.special import zeta
 
 from . import degree_distribution
@@ -36,7 +37,7 @@ class DegreeTailTests(unittest.TestCase):
         fit = fit_tail(sample, 50)
         self.assertEqual(bootstrap_p(sample, fit, 50, 3, 524), bootstrap_p(sample, fit, 50, 3, 524))
 
-    def test_summary_reports_fitted_parameters_and_fit_decision(self):
+    def test_summary_and_plot_use_each_networks_fitted_tail(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             for threshold in (5, 10, 20):
@@ -46,18 +47,32 @@ class DegreeTailTests(unittest.TestCase):
                     "--min-tail", "2"]
             with (patch.object(sys, "argv", argv),
                   patch.object(degree_distribution, "bootstrap_p", side_effect=[0.004, 0.64]),
+                  patch.object(Figure, "savefig", autospec=True, side_effect=Figure.savefig) as saved,
                   redirect_stdout(StringIO())):
                 degree_distribution.main()
+            graph = next(call.args[0] for call in saved.call_args_list
+                         if Path(call.args[1]).name == "degree_distribution.png")
+            axis, = graph.axes
+            models = [line for line in axis.lines if line.get_linestyle() != "None"]
+            self.assertEqual([line.get_linestyle() for line in models], ["--", ":"])
+            self.assertEqual([line.get_label() for line in models],
+                             ["Power-law fit (≥5 / ≥10)", "Power-law fit (≥20)"])
+            self.assertIn("≥20 (Plausible)", graph.texts[-1].get_text())
             with (directory / "power_law_tail_fits.csv").open(newline="") as stream:
                 reader = csv.DictReader(stream)
                 self.assertEqual(reader.fieldnames, ["threshold", "xmin", "gamma", "power_law", "k_max"])
                 low, identical, high = reader
             self.assertEqual((low["threshold"], identical["threshold"], high["threshold"]), ("5", "10", "20"))
             self.assertEqual(identical, {**low, "threshold": "10"})
-            for row, degrees, decision in [(low, [3, 2, 2, 1], "No"), (high, [2, 1, 1], "Plausible")]:
+            for row, degrees, decision, line in [(low, [3, 2, 2, 1], "No", models[0]),
+                                                 (high, [2, 1, 1], "Plausible", models[1])]:
                 with self.subTest(threshold=row["threshold"]):
                     fit = fit_tail(np.array(degrees), min_tail=2)
                     self.assertEqual(int(row["xmin"]), fit.xmin)
                     self.assertEqual(int(row["k_max"]), max(degrees))
                     self.assertAlmostEqual(float(row["gamma"]), fit.gamma)
                     self.assertEqual(row["power_law"], decision)
+                    x = line.get_xdata()
+                    self.assertEqual((x[0], x[-1]), (fit.xmin, max(degrees)))
+                    model_mass = (zeta(fit.gamma, x) - zeta(fit.gamma, x + 1)) / zeta(fit.gamma, fit.xmin)
+                    np.testing.assert_allclose(line.get_ydata(), (fit.size / len(degrees)) * model_mass)

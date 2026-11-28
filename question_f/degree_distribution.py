@@ -92,6 +92,7 @@ def main():
         parser.error("Use positive replicates and a minimum tail size of at least two.")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     pmfs, rows = [], []
+    fitted_tails = []
     fig, ax = log_plot("Degree distributions of neurons", "Degree, k",
                        "Degree distribution, P(k)")
     for path, thresholds in edge_groups(args.edge_dir):
@@ -99,6 +100,7 @@ def main():
         k, counts = np.unique(degrees, return_counts=True)
         k_max = int(degrees.max())
         fit = fit_tail(degrees, args.min_tail)
+        fitted_tails.append((thresholds, fit, len(degrees), k[k >= fit.xmin]))
         print(f"Checking the degree distribution for thresholds {thresholds}.", flush=True)
         p = bootstrap_p(degrees, fit, args.min_tail, args.replicates, args.seed)
         # Network Science, chapter 4, section 4.13, uses p > 1% for a plausible fit.
@@ -113,11 +115,25 @@ def main():
             rows.append(dict(threshold=t, xmin=fit.xmin, gamma=fit.gamma, power_law=status,
                              k_max=k_max))
             plot_threshold(ax, k, counts / len(degrees), t)
-    ax.legend(frameon=False)
+    fit_styles = {5: "--", 10: "-.", 20: ":"}
+    for thresholds, fit, total_neurons, tail_degrees in fitted_tails:
+        # Weight the fitted probabilities by the fraction of all neurons in the tail to match P(k).
+        tail_fraction = fit.size / total_neurons
+        model_p = tail_fraction * tail_degrees.astype(float) ** (-fit.gamma) / zeta(fit.gamma, fit.xmin)
+        limits = " / ".join(f"≥{t}" for t in thresholds)
+        ax.plot(tail_degrees, model_p, color="#509BC8", linestyle=fit_styles[thresholds[0]],
+                linewidth=1.9, dash_capstyle="round", zorder=2.5, label=f"Power-law fit ({limits})")
+    result = pd.DataFrame(rows).sort_values("threshold")
+    note = ""
+    if result.power_law.eq("No").all():
+        note = "No clear power law is observed over the fitted degree range in any of the three networks."
+    graph_note = note or "Power law over the fitted range?   " + "   ·   ".join(
+        f"≥{row.threshold} ({row.power_law})" for row in result.itertuples())
+    ax.legend(loc="upper right", frameon=False, fontsize=9, handlelength=3.2)
+    fig.supxlabel(graph_note, x=0.015, ha="left", fontsize=9, weight="bold", color="#283d46")
     fig.savefig(args.output_dir / "degree_distribution.png")
     pd.concat(pmfs).sort_values(["threshold", "degree"]).to_csv(
         args.output_dir / "degree_distribution.csv", index=False, lineterminator="\n")
-    result = pd.DataFrame(rows).sort_values("threshold")
     target = args.output_dir / "power_law_tail_fits.csv"
     result.to_csv(target, index=False, lineterminator="\n")
     rows = [
@@ -126,9 +142,6 @@ def main():
         ["Fitted power-law exponent γ", *[f"{exponent:.3f}" for exponent in result.gamma]],
         ["Power law observed?", *result.power_law],
     ]
-    note = ""
-    if result.power_law.eq("No").all():
-        note = "No clear power law is observed over the fitted degree range in any of the three networks."
     save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)),
                rows, note=note, note_weight="bold")
 
