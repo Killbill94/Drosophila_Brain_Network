@@ -1,4 +1,4 @@
-"""Measure mean neighbor degree by degree class and edge-end degree assortativity."""
+"""Plot average neighbor degree by neuron degree and classify each network."""
 
 import argparse
 import sys
@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.stats import kendalltau
 
 if not __package__:
     # VS Code's Run Python File starts with the question folder on the import path.
@@ -34,31 +35,54 @@ def neighbor_statistics(graph):
     return curve, float(r)
 
 
+def degree_classification(curve, coefficient):
+    """Read the overall direction of k_nn(k) and check it against edge-end assortativity."""
+    if len(curve) < 2:
+        return "Undetermined"
+    neighbors = curve["mean_neighbor_degree"].to_numpy()
+    if np.allclose(neighbors, neighbors[0], rtol=1e-12, atol=0):
+        return "Uncorrelated"
+    # Kendall's sign compares rising and falling pairs of plotted points across all observed degrees.
+    direction = kendalltau(curve["degree"], neighbors).statistic
+    if direction < 0 and coefficient < 0:
+        return "Disassortative"
+    if direction > 0 and coefficient > 0:
+        return "Assortative"
+    return "Undetermined"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--edge-dir", type=Path, default=EDGE_DIR)
     parser.add_argument("--output-dir", type=Path, default=Path(__file__).resolve().parent)
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    curves, rows = [], []
+    curves, rows, captions = [], [], []
     fig, ax = log_plot("Neighbor degree by neuron degree", "Neuron degree, k",
-                       r"Mean degree of neighbors, $k_{\rm nn}(k)$")
+                       r"Average degree of neighbors, $k_{\rm nn}(k)$")
     for path, thresholds in edge_groups(args.edge_dir):
         values, coefficient = neighbor_statistics(read_adjacency(path))
+        classification = degree_classification(values, coefficient)
         for t in thresholds:
             curves.append(values.assign(threshold=t))
-            rows.append(dict(threshold=t, degree_assortativity=coefficient))
+            rows.append(dict(threshold=t, classification=classification))
             plot_threshold(ax, values.degree, values.mean_neighbor_degree, t)
+        if len(thresholds) > 1:
+            limits = [f"≥{t}" for t in thresholds]
+            names = ", ".join(limits[:-1]) + " and " + limits[-1]
+            captions.append(f"The {names} synapse curves overlap exactly because their edge lists are identical.")
     ax.legend(frameon=False)
+    if captions:
+        fig.supxlabel("\n".join(captions), x=0.015, ha="left", fontsize=9, color="#283d46")
     fig.savefig(args.output_dir / "neighbor_degree_by_degree.png")
     pd.concat(curves).sort_values(["threshold", "degree"]).to_csv(
         args.output_dir / "neighbor_degree_by_degree.csv", index=False, lineterminator="\n")
     frame = pd.DataFrame(rows).sort_values("threshold")
     target = args.output_dir / "degree_assortativity.csv"
     frame.to_csv(target, index=False, lineterminator="\n")
-    save_table(target, "Degree assortativity by synapse threshold", list(map(str, frame.threshold)),
-               [["Edge-end Pearson r", *[f"{x:.4f}" for x in frame.degree_assortativity]]],
-               "A negative coefficient indicates an overall tendency for unlike degrees to connect.")
+    save_table(target, "Degree correlations by synapse threshold", list(map(str, frame.threshold)),
+               [["Classification", *frame.classification]],
+               "The classification describes how the average degree of neighbors changes with neuron degree.")
 
 
 if __name__ == "__main__":
