@@ -126,7 +126,11 @@ def main():
         ["Fitted power-law exponent γ", *[f"{exponent:.3f}" for exponent in result.gamma]],
         ["Power law observed?", *result.power_law],
     ]
-    save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)), rows)
+    note = ""
+    if result.power_law.eq("No").all():
+        note = "No clear power law is observed over the fitted degree range in any of the three networks."
+    save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)),
+               rows, note=note, note_weight="bold")
 
 
 if __name__ == "__main__":
