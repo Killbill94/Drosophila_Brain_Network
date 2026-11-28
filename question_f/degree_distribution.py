@@ -97,6 +97,7 @@ def main():
     for path, thresholds in edge_groups(args.edge_dir):
         degrees = np.diff(read_adjacency(path).indptr)
         k, counts = np.unique(degrees, return_counts=True)
+        k_max = int(degrees.max())
         fit = fit_tail(degrees, args.min_tail)
         print(f"Checking the degree distribution for thresholds {thresholds}.", flush=True)
         p = bootstrap_p(degrees, fit, args.min_tail, args.replicates, args.seed)
@@ -109,7 +110,8 @@ def main():
         for t in thresholds:
             pmfs.append(pd.DataFrame(dict(threshold=t, degree=k, neurons=counts,
                                           probability=counts / len(degrees))))
-            rows.append(dict(threshold=t, xmin=fit.xmin, gamma=fit.gamma, power_law=status))
+            rows.append(dict(threshold=t, xmin=fit.xmin, gamma=fit.gamma, power_law=status,
+                             k_max=k_max))
             plot_threshold(ax, k, counts / len(degrees), t)
     ax.legend(frameon=False)
     fig.savefig(args.output_dir / "degree_distribution.png")
@@ -120,11 +122,11 @@ def main():
     result.to_csv(target, index=False, lineterminator="\n")
     rows = [
         ["First degree in fitted tail", *map(str, result.xmin)],
+        [r"Maximum degree ($k_{\max}$)", *[f"{degree:,}" for degree in result.k_max]],
         ["Fitted power-law exponent γ", *[f"{exponent:.3f}" for exponent in result.gamma]],
         ["Power law observed?", *result.power_law],
     ]
-    save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)), rows,
-               "γ is the exponent of the fitted model. The last row shows whether the data support that fit.")
+    save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)), rows)
 
 
 if __name__ == "__main__":

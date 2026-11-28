@@ -50,7 +50,7 @@ class DegreeTailTests(unittest.TestCase):
                 degree_distribution.main()
             with (directory / "power_law_tail_fits.csv").open(newline="") as stream:
                 reader = csv.DictReader(stream)
-                self.assertEqual(reader.fieldnames, ["threshold", "xmin", "gamma", "power_law"])
+                self.assertEqual(reader.fieldnames, ["threshold", "xmin", "gamma", "power_law", "k_max"])
                 low, identical, high = reader
             self.assertEqual((low["threshold"], identical["threshold"], high["threshold"]), ("5", "10", "20"))
             self.assertEqual(identical, {**low, "threshold": "10"})
@@ -58,5 +58,6 @@ class DegreeTailTests(unittest.TestCase):
                 with self.subTest(threshold=row["threshold"]):
                     fit = fit_tail(np.array(degrees), min_tail=2)
                     self.assertEqual(int(row["xmin"]), fit.xmin)
+                    self.assertEqual(int(row["k_max"]), max(degrees))
                     self.assertAlmostEqual(float(row["gamma"]), fit.gamma)
                     self.assertEqual(row["power_law"], decision)

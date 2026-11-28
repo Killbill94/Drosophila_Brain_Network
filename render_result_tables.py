@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parent
 
 
 def save_table(source: Path, title: str, thresholds: list[str],
-               rows: list[list[str]], note: str) -> Path:
+               rows: list[list[str]], note: str = "") -> Path:
     """Draw one column per threshold so that each measure can be compared across networks."""
     if not thresholds:
         raise ValueError(f"No thresholds in {source}")
     margin = 0.05
     table_height = 0.46 * (len(rows) + 1)
-    footer_height = 0.51
+    footer_height = 0.51 if note else 0.18
     height = 0.79 + table_height + footer_height
     figure = Figure(figsize=(9.5, height), dpi=200, facecolor="white")
     figure.text(
@@ -50,7 +50,8 @@ def save_table(source: Path, title: str, thresholds: list[str],
             cell.set_facecolor("#edf3f2" if row % 2 else "#f7f9f8")
             label.set_color("#162d39")
 
-    figure.text(margin, 0.25 / height, note, fontsize=10.2, color="#283d46", va="center")
+    if note:
+        figure.text(margin, 0.25 / height, note, fontsize=10.2, color="#283d46", va="center")
     output = source.with_suffix(".png")
     with tempfile.TemporaryDirectory(dir=source.parent) as folder:
         staged = Path(folder) / output.name
