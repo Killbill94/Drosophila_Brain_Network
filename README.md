@@ -1,19 +1,19 @@
 # CSE524 Drosophila Brain Network
 
-## Find an answer
+## Find the results
 
-| Folder | Status | Answer |
+| Folder | Status | Results |
 |---|---|---|
-| `question_d/` | Complete | [Reciprocal network construction and the three edge lists](question_d/reciprocal_network_construction.md) |
-| `question_e/` | Complete | [Node count, mean degree and average local clustering](question_e/node_count_degree_and_clustering.md) |
-| `question_f/` | Complete | [Degree distributions and power-law fits](question_f/degree_distributions_brief.md) |
-| `question_g/` | Complete | [Average distance, diameter and small-world behaviour](question_g/path_lengths_and_diameter_brief.md) |
-| `question_h/` | Complete | [Degree correlations and assortativity](question_h/degree_correlations_brief.md) |
-| `question_i/` | Complete | [Connection probability by physical distance](question_i/connection_probability_by_distance_brief.md) |
+| `question_d/` | Complete | [Reciprocal network summary](question_d/edge_lists/build_summary.png) · [Three edge lists](question_d/edge_lists/) |
+| `question_e/` | Complete | [Node count, mean degree and average local clustering](question_e/network_statistics_by_threshold.png) |
+| `question_f/` | Complete | [Degree distributions](question_f/degree_distribution.png) · [Graph with fitted power laws](question_f/degree_distribution_with_power_law_fits.png) · [Power-law results table](question_f/power_law_tail_fits.png) |
+| `question_g/` | Complete | [Average distance, diameter and small-world behaviour](question_g/shortest_path_statistics.png) |
+| `question_h/` | Complete | [Average degree of nearest neighbors](question_h/neighbor_degree_by_degree.png) · [Assortativity](question_h/degree_assortativity.png) |
+| `question_i/` | Complete | [Connection probability by physical distance](question_i/connection_probability_by_distance.png) |
 
-Each graded question has its own folder for its code, tests, figures, results and written answer. Name files for the calculation or finding they contain. Commit each completed answer separately. Later questions read the edge lists produced by question (d) from `question_d/edge_lists/`.
+Each graded question has its own folder for its code, tests, figures and results. Name files for the calculation or finding they contain. Commit each completed answer separately. Later questions read the edge lists produced by question (d) from `question_d/edge_lists/`.
 
-Report only the results requested for each question in its written answer, tables and figures. Save a readable PNG beside each result table, using the same filename stem as its data file.
+Report only the results requested for each question in the final PDF, tables and figures. Save a readable PNG beside each result table, using the same filename stem as its data file.
 
 ## Shared inputs
 
