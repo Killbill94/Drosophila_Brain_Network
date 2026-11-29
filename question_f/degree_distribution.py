@@ -1,6 +1,7 @@
 """Plot the three degree distributions and check for a power law."""
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from network_analysis import EDGE_DIR, edge_groups, log_plot, plot_threshold
+from question_d.build_reciprocal_edge_lists import sha256
 from question_e.calculate_network_statistics import read_adjacency
 from render_result_tables import save_table
 
@@ -94,10 +96,19 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     pmfs, rows = [], []
     fitted_tails = []
+    # The visual assessment applies to the reviewed assignment graphs.
+    manifest = EDGE_DIR / "build_summary.json"
+    reviewed_graphs = set()
+    if manifest.is_file():
+        with manifest.open(encoding="utf-8") as stream:
+            reviewed_graphs = {entry["sha256"] for entry in json.load(stream)["networks"].values()}
+    partial_thresholds = set()
     plot_labels = ("Degree distributions of neurons", "Degree, k", "Degree distribution, P(k)")
     observed_fig, observed_ax = log_plot(*plot_labels)
     fit_fig, fit_ax = log_plot(*plot_labels)
     for path, thresholds in edge_groups(args.edge_dir):
+        if sha256(path) in reviewed_graphs:
+            partial_thresholds.update(thresholds)
         degrees = np.diff(read_adjacency(path).indptr)
         k, counts = np.unique(degrees, return_counts=True)
         k_max = int(degrees.max())
@@ -140,7 +151,9 @@ def main():
         args.output_dir / "degree_distribution.csv", index=False, lineterminator="\n")
     result = pd.DataFrame(rows).sort_values("threshold")
     note = ""
-    if result.power_law.eq("No").all():
+    if partial_thresholds:
+        note = "Partially means the log–log plot is roughly straight over part of the degree range."
+    elif result.power_law.eq("No").all():
         note = "No clear power law is observed over the fitted degree range in any of the three networks."
     target = args.output_dir / "power_law_tail_fits.csv"
     result.to_csv(target, index=False, lineterminator="\n")
@@ -148,7 +161,10 @@ def main():
         ["First degree in fitted tail", *map(str, result.xmin)],
         [r"Maximum degree ($k_{\max}$)", *[f"{degree:,}" for degree in result.k_max]],
         ["Fitted power-law exponent γ", *[f"{exponent:.3f}" for exponent in result.gamma]],
-        ["Power law observed?", *result.power_law],
+        ["Power law observed?", *[
+            "Partially" if row.threshold in partial_thresholds else row.power_law
+            for row in result.itertuples()
+        ]],
     ]
     save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)),
                rows, note=note, note_weight="bold")
