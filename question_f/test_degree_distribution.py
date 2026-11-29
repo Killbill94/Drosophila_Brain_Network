@@ -37,7 +37,7 @@ class DegreeTailTests(unittest.TestCase):
         fit = fit_tail(sample, 50)
         self.assertEqual(bootstrap_p(sample, fit, 50, 3, 524), bootstrap_p(sample, fit, 50, 3, 524))
 
-    def test_summary_and_plot_use_each_networks_fitted_tail(self):
+    def test_original_plot_and_additional_plot_with_fitted_tails(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
             for threshold in (5, 10, 20):
@@ -50,9 +50,19 @@ class DegreeTailTests(unittest.TestCase):
                   patch.object(Figure, "savefig", autospec=True, side_effect=Figure.savefig) as saved,
                   redirect_stdout(StringIO())):
                 degree_distribution.main()
-            graph = next(call.args[0] for call in saved.call_args_list
-                         if Path(call.args[1]).name == "degree_distribution.png")
+            figures = {Path(call.args[1]).name: call.args[0] for call in saved.call_args_list}
+            original_axis, = figures["degree_distribution.png"].axes
+            measured = original_axis.lines
+            self.assertEqual([line.get_label() for line in measured],
+                             ["Threshold 5", "Threshold 10", "Threshold 20"])
+            self.assertTrue(all(line.get_linestyle() == "None" for line in measured))
+            graph = figures["degree_distribution_with_power_law_fits.png"]
             axis, = graph.axes
+            markers = [line for line in axis.lines if line.get_linestyle() == "None"]
+            for observed, overlay in zip(measured, markers, strict=True):
+                self.assertEqual(observed.get_label(), overlay.get_label())
+                np.testing.assert_array_equal(observed.get_xdata(), overlay.get_xdata())
+                np.testing.assert_array_equal(observed.get_ydata(), overlay.get_ydata())
             models = [line for line in axis.lines if line.get_linestyle() != "None"]
             self.assertEqual([line.get_linestyle() for line in models], ["--", ":"])
             self.assertEqual([line.get_label() for line in models],
