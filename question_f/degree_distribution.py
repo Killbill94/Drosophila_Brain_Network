@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib.backends.backend_agg import FigureCanvasAgg
 from scipy.optimize import minimize_scalar
 from scipy.special import zeta
 
@@ -120,6 +121,11 @@ def main():
             plot_threshold(fit_ax, k, probabilities, t)
     observed_ax.legend(frameon=False)
     observed_fig.savefig(args.output_dir / "degree_distribution.png")
+    fit_ax.legend(frameon=False)
+    # Resolve the original layout and limits using only the measured points.
+    FigureCanvasAgg(fit_fig).draw()
+    fit_fig.set_layout_engine("none")
+    fit_ax.set(xlim=fit_ax.get_xlim(), ylim=fit_ax.get_ylim())
     fit_styles = {5: "--", 10: "-.", 20: ":"}
     for thresholds, fit, total_neurons, tail_degrees in fitted_tails:
         # Weight the fitted probabilities by the fraction of all neurons in the tail to match P(k).
@@ -128,17 +134,14 @@ def main():
         limits = " / ".join(f"≥{t}" for t in thresholds)
         fit_ax.plot(tail_degrees, model_p, color="#509BC8", linestyle=fit_styles[thresholds[0]],
                     linewidth=1.9, dash_capstyle="round", zorder=2.5, label=f"Power-law fit ({limits})")
+    fit_ax.legend(loc="upper right", frameon=False)
+    fit_fig.savefig(args.output_dir / "degree_distribution_with_power_law_fits.png")
+    pd.concat(pmfs).sort_values(["threshold", "degree"]).to_csv(
+        args.output_dir / "degree_distribution.csv", index=False, lineterminator="\n")
     result = pd.DataFrame(rows).sort_values("threshold")
     note = ""
     if result.power_law.eq("No").all():
         note = "No clear power law is observed over the fitted degree range in any of the three networks."
-    graph_note = note or "Power law over the fitted range?   " + "   ·   ".join(
-        f"≥{row.threshold} ({row.power_law})" for row in result.itertuples())
-    fit_ax.legend(loc="upper right", frameon=False, fontsize=9, handlelength=3.2)
-    fit_fig.supxlabel(graph_note, x=0.015, ha="left", fontsize=9, weight="bold", color="#283d46")
-    fit_fig.savefig(args.output_dir / "degree_distribution_with_power_law_fits.png")
-    pd.concat(pmfs).sort_values(["threshold", "degree"]).to_csv(
-        args.output_dir / "degree_distribution.csv", index=False, lineterminator="\n")
     target = args.output_dir / "power_law_tail_fits.csv"
     result.to_csv(target, index=False, lineterminator="\n")
     rows = [

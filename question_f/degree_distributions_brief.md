@@ -4,7 +4,7 @@ The degree of a neuron, $k$, is the number of its neighbors. For each network fr
 
 ![Measured degree distributions on log–log axes. Circles and crosses overlap for thresholds 5 and 10. Triangles show threshold 20.](degree_distribution.png)
 
-**Do we observe a power law?** Part of each degree distribution looks approximately straight on the log–log plot. The second plot shows the same measurements with light-blue lines for the probabilities predicted by each fitted power law. The dashed line starts at degree 16 for the ≥5 and ≥10 networks, and the dotted line starts at degree 7 for the ≥20 network. The fit check across these degree ranges gives **No** for all three networks.
+**Do we observe a power law?** Part of each degree distribution looks approximately straight on the log–log plot. The second plot overlays the fitted curves on the same measurements and log–log axes. The dashed line starts at degree 16 for the ≥5 and ≥10 networks, and the dotted line starts at degree 7 for the ≥20 network. The fit check across these degree ranges gives **No** for all three networks.
 
 ![Measured degree distributions with light-blue dashes for the shared power-law fit at thresholds 5 and 10, and light-blue dots for the fit at threshold 20.](degree_distribution_with_power_law_fits.png)
 

@@ -51,13 +51,23 @@ class DegreeTailTests(unittest.TestCase):
                   redirect_stdout(StringIO())):
                 degree_distribution.main()
             figures = {Path(call.args[1]).name: call.args[0] for call in saved.call_args_list}
-            original_axis, = figures["degree_distribution.png"].axes
-            measured = original_axis.lines
+            baseline = figures["degree_distribution.png"]
+            baseline_axis, = baseline.axes
+            graph = figures["degree_distribution_with_power_law_fits.png"]
+            axis, = graph.axes
+            measured = baseline_axis.lines
             self.assertEqual([line.get_label() for line in measured],
                              ["Threshold 5", "Threshold 10", "Threshold 20"])
             self.assertTrue(all(line.get_linestyle() == "None" for line in measured))
-            graph = figures["degree_distribution_with_power_law_fits.png"]
-            axis, = graph.axes
+            np.testing.assert_array_equal(graph.get_size_inches(), baseline.get_size_inches())
+            self.assertEqual(graph.dpi, baseline.dpi)
+            self.assertEqual(axis.get_position().bounds, baseline_axis.get_position().bounds)
+            self.assertEqual(axis.get_xlim(), baseline_axis.get_xlim())
+            self.assertEqual(axis.get_ylim(), baseline_axis.get_ylim())
+            for actual, expected in ((axis.xaxis, baseline_axis.xaxis),
+                                     (axis.yaxis, baseline_axis.yaxis)):
+                np.testing.assert_array_equal(actual.get_majorticklocs(), expected.get_majorticklocs())
+                np.testing.assert_array_equal(actual.get_minorticklocs(), expected.get_minorticklocs())
             markers = [line for line in axis.lines if line.get_linestyle() == "None"]
             for observed, overlay in zip(measured, markers, strict=True):
                 self.assertEqual(observed.get_label(), overlay.get_label())
@@ -67,7 +77,6 @@ class DegreeTailTests(unittest.TestCase):
             self.assertEqual([line.get_linestyle() for line in models], ["--", ":"])
             self.assertEqual([line.get_label() for line in models],
                              ["Power-law fit (≥5 / ≥10)", "Power-law fit (≥20)"])
-            self.assertIn("≥20 (Plausible)", graph.texts[-1].get_text())
             with (directory / "power_law_tail_fits.csv").open(newline="") as stream:
                 reader = csv.DictReader(stream)
                 self.assertEqual(reader.fieldnames, ["threshold", "xmin", "gamma", "power_law", "k_max"])
