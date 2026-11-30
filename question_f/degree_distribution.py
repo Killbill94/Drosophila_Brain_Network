@@ -102,13 +102,10 @@ def main():
     if manifest.is_file():
         with manifest.open(encoding="utf-8") as stream:
             reviewed_graphs = {entry["sha256"] for entry in json.load(stream)["networks"].values()}
-    partial_thresholds = set()
     plot_labels = ("Degree distributions of neurons", "Degree, k", "Degree distribution, P(k)")
     observed_fig, observed_ax = log_plot(*plot_labels)
     fit_fig, fit_ax = log_plot(*plot_labels)
     for path, thresholds in edge_groups(args.edge_dir):
-        if sha256(path) in reviewed_graphs:
-            partial_thresholds.update(thresholds)
         degrees = np.diff(read_adjacency(path).indptr)
         k, counts = np.unique(degrees, return_counts=True)
         k_max = int(degrees.max())
@@ -118,15 +115,16 @@ def main():
         p = bootstrap_p(degrees, fit, args.min_tail, args.replicates, args.seed)
         # Network Science, chapter 4, section 4.13, uses p > 1% for a plausible fit.
         plausible = p > 0.01
-        status = "Plausible" if plausible else "No"
+        fit_status = "Plausible" if plausible else "No"
         # A short simulation can hit its minimum p-value without resolving 1%.
         if plausible and p == 1 / (args.replicates + 1):
-            status = "Inconclusive"
+            fit_status = "Inconclusive"
+        observation = "Partially" if sha256(path) in reviewed_graphs else fit_status
         probabilities = counts / len(degrees)
         for t in thresholds:
             pmfs.append(pd.DataFrame(dict(threshold=t, degree=k, neurons=counts,
                                           probability=probabilities)))
-            rows.append(dict(threshold=t, xmin=fit.xmin, gamma=fit.gamma, power_law=status,
+            rows.append(dict(threshold=t, xmin=fit.xmin, gamma=fit.gamma, power_law=observation,
                              k_max=k_max))
             plot_threshold(observed_ax, k, probabilities, t)
             plot_threshold(fit_ax, k, probabilities, t)
@@ -151,20 +149,19 @@ def main():
         args.output_dir / "degree_distribution.csv", index=False, lineterminator="\n")
     result = pd.DataFrame(rows).sort_values("threshold")
     note = ""
-    if partial_thresholds:
+    if result.power_law.eq("Partially").any():
         note = "Partially means the log–log plot is roughly straight over part of the degree range."
     elif result.power_law.eq("No").all():
         note = "No clear power law is observed over the fitted degree range in any of the three networks."
     target = args.output_dir / "power_law_tail_fits.csv"
+    result["gamma"] = result.gamma.map("{:.3f}".format)
+    result["note"] = note
     result.to_csv(target, index=False, lineterminator="\n")
     rows = [
         ["First degree in fitted tail", *map(str, result.xmin)],
         [r"Maximum degree ($k_{\max}$)", *[f"{degree:,}" for degree in result.k_max]],
-        ["Fitted power-law exponent γ", *[f"{exponent:.3f}" for exponent in result.gamma]],
-        ["Power law observed?", *[
-            "Partially" if row.threshold in partial_thresholds else row.power_law
-            for row in result.itertuples()
-        ]],
+        ["Fitted power-law exponent γ", *result.gamma],
+        ["Power law observed?", *result.power_law],
     ]
     save_table(target, "Power-law fits to the degree tails", list(map(str, result.threshold)),
                rows, note=note, note_weight="bold")

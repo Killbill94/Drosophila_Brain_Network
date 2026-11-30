@@ -1,4 +1,4 @@
-threshold,xmin,gamma,power_law,k_max
-5,16,2.4413804602163798,No,4448
-10,16,2.4413804602163798,No,4448
-20,7,2.4800019994720626,No,3479
+threshold,xmin,gamma,power_law,k_max,note
+5,16,2.441,Partially,4448,Partially means the log–log plot is roughly straight over part of the degree range.
+10,16,2.441,Partially,4448,Partially means the log–log plot is roughly straight over part of the degree range.
+20,7,2.480,Partially,3479,Partially means the log–log plot is roughly straight over part of the degree range.
